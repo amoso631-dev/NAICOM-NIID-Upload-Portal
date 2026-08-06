@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GNI Marine Gateway | Great Nigeria Insurance PLC</title>
+    <style>
+        /* GNI Brand Colors & Variables */
+        :root {
+            --gni-purple: #630d76;
+            --gni-gold: #c5a021;
+            --gni-light-gold: #fdfae6;
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); 
+            min-height: 100vh;
+            padding: 40px 20px; 
+            margin: 0;
+            color: #333;
+        }
+        
+        .container { 
+            max-width: 1100px; 
+            margin: auto; 
+            background: rgba(255, 255, 255, 0.98); 
+            padding: 40px; 
+            border-radius: 20px; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15); 
+            border-top: 10px solid var(--gni-purple);
+            position: relative;
+        }
+
+        /* Header Section */
+        .header-section { text-align: center; margin-bottom: 40px; }
+        .logo { 
+            max-width: 200px; 
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+            transition: transform 0.5s ease;
+            cursor: pointer;
+        }
+        .logo:hover { transform: scale(1.05); }
+
+        .header-section h2 { 
+            color: var(--gni-purple); 
+            margin-top: 15px; 
+            font-weight: 800; 
+            font-size: 28px;
+            letter-spacing: -0.5px;
+        }
+        .accent-bar { height: 4px; width: 60px; background: var(--gni-gold); margin: 15px auto; border-radius: 2px; }
+
+        /* Form Styling */
+        .section-title { 
+            background: var(--gni-purple); 
+            color: white; 
+            padding: 14px 20px; 
+            border-radius: 8px; 
+            margin: 35px 0 15px 0; 
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 4px 12px rgba(99, 13, 118, 0.2);
+        }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        
+        .input-group { margin-bottom: 5px; }
+        label { font-size: 11px; font-weight: 800; color: var(--gni-purple); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        input { 
+            width: 100%; padding: 12px 15px; border: 2px solid #eee; border-radius: 8px; box-sizing: border-box; 
+            transition: var(--transition);
+            background: #fafafa;
+            font-size: 14px;
+        }
+        input:focus { 
+            border-color: var(--gni-purple); 
+            background: white;
+            outline: none; 
+            box-shadow: 0 0 0 4px rgba(99, 13, 118, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* Drag & Drop Upload Zone */
+        .upload-zone { 
+            background: var(--gni-light-gold); 
+            border: 2px dashed var(--gni-gold); 
+            padding: 40px; 
+            text-align: center; 
+            margin-top: 40px; 
+            border-radius: 15px; 
+            transition: var(--transition);
+            cursor: pointer;
+            position: relative;
+        }
+        .upload-zone.dragover { 
+            background: #efe1f5; 
+            border-color: var(--gni-purple); 
+            border-style: solid;
+            transform: scale(1.02);
+        }
+        .upload-zone h4 { margin: 0 0 10px 0; color: var(--gni-purple); font-size: 18px; }
+        
+        .btn-browse {
+            background: var(--gni-gold);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: var(--transition);
+        }
+        .btn-browse:hover { opacity: 0.9; }
+
+        /* Main Action Button */
+        .submit-btn { 
+            background: linear-gradient(to right, var(--gni-purple), #8e24aa);
+            color: white; 
+            border: none; 
+            padding: 20px; 
+            border-radius: 12px; 
+            width: 100%; 
+            font-size: 18px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin-top: 35px; 
+            transition: var(--transition);
+            box-shadow: 0 8px 20px rgba(99, 13, 118, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .submit-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgba(99, 13, 118, 0.4); }
+        .submit-btn:active { transform: translateY(0); }
+        .submit-btn:disabled { background: #bbb; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        /* Query Section Specific Styles */
+        .query-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 40px;
+            background: #fff;
+        }
+        .btn-query {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .btn-query:hover { background: var(--gni-purple); }
+
+        /* Log / Terminal Displays */
+        #log, #queryLog { 
+            margin-top: 25px; padding: 20px; background: #1a1a1a; color: #00ff41; 
+            border-radius: 12px; display: none; font-family: 'Consolas', 'Monaco', monospace; 
+            font-size: 13px; line-height: 1.6; border-left: 6px solid var(--gni-gold);
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+            white-space: pre-wrap;
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 50px;
+            padding-top: 25px;
+            border-top: 1px solid #eee;
+            text-align: center;
+        }
+        .footer-text { color: var(--gni-purple); font-weight: 700; margin-bottom: 5px; font-size: 15px; }
+        .footer-subtext { color: #999; font-size: 12px; margin: 0; letter-spacing: 1px; }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+        .processing { animation: pulse 1.5s infinite; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-section">
+        <img src="{{ url_for('static', filename='Logo.png') }}" alt="GNI Logo" class="logo">
+        <h2>Marine Submission Portal</h2>
+        <div class="accent-bar"></div>
+    </div>
+    
+    <form id="masterForm">
+        <div class="section-title"><span>📋</span> 1. Basic Policy Info</div>
+        <div class="grid">
+            <div class="input-group"><label>Policy Internal ID</label><input type="text" name="policy_internalid" placeholder="GNI-MAR-XXXX" required></div>
+            <div class="input-group"><label>Start Date</label><input type="date" name="start_date" required></div>
+            <div class="input-group"><label>End Date</label><input type="date" name="end_date" required></div>
+        </div>
+
+        <div class="section-title"><span>👤</span> 2. Owner / Client Details</div>
+        <div class="grid">
+            <div class="input-group"><label>Owner Name</label><input type="text" name="owner_name" required></div>
+            <div class="input-group"><label>Email</label><input type="email" name="email" placeholder="client@domain.com" required></div>
+            <div class="input-group"><label>Phone</label><input type="text" name="phone" required></div>
+            <div class="input-group"><label>Address</label><input type="text" name="address" required></div>
+            <div class="input-group"><label>City</label><input type="text" name="city" required></div>
+            <div class="input-group"><label>State</label><input type="text" name="state" required></div>
+            <div class="input-group"><label>Postcode</label><input type="text" name="postcode" required></div>
+            <div class="input-group"><label>Total Sum Insured (₦)</label><input type="number" name="insured_value" step="0.01" required></div>
+            <div class="input-group"><label>Total Premium (₦)</label><input type="number" name="premium" step="0.01" required></div>
+        </div>
+
+        <div class="upload-zone" id="drop-area">
+            <h4 id="upload-status-icon">📤 Step 4: NIID Excel Data</h4>
+            <p id="file-name-display" style="color: #666; font-size: 13px; margin-bottom: 20px;">
+                Drag and drop your <strong>EXCEL FILE</strong> here or click the button below
+            </p>
+            
+            <input type="file" id="file-input" name="niid_excel" accept=".xls, .xlsx" required 
+                   style="opacity: 0; position: absolute; z-index: -1;">
+            
+            <button type="button" class="btn-browse" onclick="document.getElementById('file-input').click()">
+                Select File
+            </button>
+        </div>
+
+        <button type="submit" id="submitBtn" class="submit-btn">Generate NAICOM ID & Process Batch</button>
+    </form>
+
+    <div id="log"></div>
+
+    <div class="query-card">
+        <div class="section-title" style="margin-top: 0; background: #333;"><span>🔍</span> Verification & Query Session</div>
+        <form id="queryForm">
+            <div class="grid" style="grid-template-columns: 1fr auto; align-items: end;">
+                <div class="input-group">
+                    <label>NAICOM Policy Unique ID (UID)</label>
+                    <input type="text" id="queryUid" name="PolicyUniqueID" placeholder="e.g. 052001000000009" required>
+                </div>
+                <button type="submit" id="queryBtn" class="btn-query">Run Query Lookup</button>
+            </div>
+        </form>
+        <div id="queryLog"></div>
+    </div>
+
+    <footer>
+        <p class="footer-text">Great Nigeria Insurance PLC - Marine Division</p>
+        <p class="footer-subtext">RC: 2107 | Internal Gateway Portal v3.0 | 2026 Admin</p>
+    </footer>
+</div>
+
+<script>
+    const dropArea = document.getElementById('drop-area');
+    const fileInput = document.getElementById('file-input');
+    const fileNameDisplay = document.getElementById('file-name-display');
+
+    // --- Drag & Drop ---
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropArea.addEventListener(eventName, e => {
+            e.preventDefault();
+            e.stopPropagation();
+        }, false);
+    });
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropArea.addEventListener(eventName, () => {
+            dropArea.classList.add('dragover');
+        }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropArea.addEventListener(eventName, () => {
+            dropArea.classList.remove('dragover');
+        }, false);
+    });
+
+    dropArea.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            updateFileName(files[0].name);
+        }
+    }, false);
+
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) {
+            updateFileName(this.files[0].name);
+        }
+    });
+
+    function updateFileName(name) {
+        fileNameDisplay.innerHTML = `<strong>Ready to Upload:</strong> <span style="color:var(--gni-purple); font-weight:bold;">${name}</span>`;
+        document.getElementById('upload-status-icon').innerText = "✅ File Selected";
+    }
+
+    // --- Form Submission Engine (UNTOUCHED) ---
+    document.getElementById('masterForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const log = document.getElementById('log');
+        const btn = document.getElementById('submitBtn');
+        
+        log.style.display = 'block';
+        log.style.color = "#00ff41";
+        log.innerText = "🚀 GATEWAY INITIATED...\n[SYSTEM] Authenticating with GNI Secure Server...\n[SYSTEM] Packaging marine vessel data payloads...\n[SYSTEM] Transmitting to NAICOM API & NIID Database...";
+        
+        btn.disabled = true;
+        btn.classList.add('processing');
+        btn.innerText = "Processing Data - Please Wait...";
+
+        const formData = new FormData(e.target);
+        
+        try {
+            const response = await fetch('/process_gateway', { 
+                method: 'POST', 
+                body: formData 
+            });
+            const data = await response.json();
+            log.innerText += "\n\n✅ SERVER RESPONSE RECEIVED:\n" + JSON.stringify(data, null, 2);
+        } catch (err) {
+            log.innerText += "\n\n❌ CONNECTION FAILED:\n" + err.message;
+            log.style.color = "#ff4141";
+        } finally {
+            btn.disabled = false;
+            btn.classList.remove('processing');
+            btn.innerText = "Generate NAICOM ID & Process Batch";
+        }
+    };
+
+    // --- QUERY REGISTRATION ENGINE ---
+    document.getElementById('queryForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const queryLog = document.getElementById('queryLog');
+        const queryBtn = document.getElementById('queryBtn');
+        const uidValue = document.getElementById('queryUid').value;
+
+        queryLog.style.display = 'block';
+        queryLog.style.color = "#00ff41";
+        queryLog.innerText = `🔍 QUERY SESSION INITIALIZED...\n[PORTAL] Calling secure lookup status for UID: ${uidValue}...`;
+        
+        queryBtn.disabled = true;
+        queryBtn.innerText = "Searching...";
+
+        try {
+            const response = await fetch('/query_policy', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ PolicyUniqueID: uidValue })
+            });
+            const result = await response.json();
+            queryLog.innerText += "\n\n📋 NAICOM QUERY RESULT:\n" + JSON.stringify(result, null, 2);
+        } catch (err) {
+            queryLog.innerText += "\n\n❌ QUERY TRANSACTION FAILED:\n" + err.message;
+            queryLog.style.color = "#ff4141";
+        } finally {
+            queryBtn.disabled = false;
+            queryBtn.innerText = "Run Query Lookup";
+        }
+    };
+</script>
+
+</body>
+</html>
