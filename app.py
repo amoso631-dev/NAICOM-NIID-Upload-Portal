@@ -3,28 +3,54 @@ import json
 import requests
 import pandas as pd
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, redirect, url_for, flash
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+from flask_bcrypt import Bcrypt
 
 app = Flask(__name__)
 
 # --- CREDENTIAL LOADER ---
-# Loads environment variables (for production like Render) 
-# or falls back to local config.json
 if os.path.exists("config.json"):
     with open("config.json", "r") as f:
         config_data = json.load(f)
 else:
     config_data = {}
 
+app.secret_key = os.getenv("SECRET_KEY", config_data.get("SECRET_KEY", "default-fallback-key"))
+
 SID = os.getenv("SID", config_data.get("SID", ""))
 TOKEN = os.getenv("TOKEN", config_data.get("TOKEN", ""))
 NIID_USER = os.getenv("NIID_USER", config_data.get("NIID_USER", ""))
 NIID_PASS = os.getenv("NIID_PASS", config_data.get("NIID_PASS", ""))
 
+# Admin User Setup
+ADMIN_USER = os.getenv("ADMIN_USER", config_data.get("ADMIN_USER", "admin"))
+ADMIN_PASS = os.getenv("ADMIN_PASS", config_data.get("ADMIN_PASS", "admin123"))
+
+# Setup Flask-Login and Bcrypt
+bcrypt = Bcrypt(app)
+login_manager = LoginManager(app)
+login_manager.login_view = "login"
+login_manager.login_message_category = "info"
+
+# Hash admin password for comparison
+ADMIN_HASH = bcrypt.generate_password_hash(ADMIN_PASS).decode('utf-8')
+
 # Endpoints
 NAICOM_URL = "https://portal.naicom.gov.ng/api/v1/cp/policy/new"
 NIID_URL = "https://restapi.niid.org/NIIDRESTService/MarineInsurancePush"
 NAICOM_QUERY_URL = "https://portal.naicom.gov.ng/api/v1/cp/policy/query"
+
+# User Class for Login Manager
+class User(UserMixin):
+    def __init__(self, id):
+        self.id = id
+
+@login_manager.user_loader
+def load_user(user_id):
+    if user_id == ADMIN_USER:
+        return User(ADMIN_USER)
+    return None
 
 # ---------------- MAPPING DICTIONARY ---------------- #
 MAPS = {
@@ -44,7 +70,6 @@ MAPS = {
 }
 
 # ---------------- HELPERS ---------------- #
-
 def clean(val):
     if pd.isna(val) or val is None:
         return ""
@@ -71,13 +96,42 @@ def format_date(val):
     except:
         return str(val)
 
-# ---------------- ROUTES ---------------- #
+# ---------------- AUTH ROUTES ---------------- #
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for("home"))
+
+    if request.method == "POST":
+        username = request.form.get("username")
+        password = request.form.get("password")
+
+        if username == ADMIN_USER and bcrypt.check_password_hash(ADMIN_HASH, password):
+            user = User(ADMIN_USER)
+            login_user(user)
+            return redirect(url_for("home"))
+        else:
+            flash("Invalid credentials, please try again.", "danger")
+
+    return render_template("login.html")
+
+@app.route("/logout")
+@login_required
+def logout():
+    logout_user()
+    flash("You have been logged out.", "info")
+    return redirect(url_for("login"))
+
+# ---------------- PROTECTED APPLICATION ROUTES ---------------- #
 
 @app.route("/")
+@login_required
 def home():
     return render_template("index.html")
 
 @app.route("/process_gateway", methods=["POST"])
+@login_required
 def process_gateway():
     try:
         form = request.form
@@ -199,8 +253,8 @@ def process_gateway():
     except Exception as e:
         return jsonify({"error": str(e)})
 
-# ---------------- QUERY POLICY ROUTE ---------------- #
 @app.route("/query_policy", methods=["POST"])
+@login_required
 def query_policy():
     try:
         policy_uid = request.json.get("PolicyUniqueID") if request.is_json else request.form.get("PolicyUniqueID")
@@ -247,4 +301,4 @@ def query_policy():
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)
+    app.run(host="0.0.0.0", port=port, debug=True)
