@@ -1,20 +1,29 @@
-from flask import Flask, render_template, request, jsonify
+import os
+import json
 import requests
 import pandas as pd
 from datetime import datetime
-import json
+from flask import Flask, render_template, request, jsonify
 
 app = Flask(__name__)
 
-# Credentials & Endpoints
-SID = "9db54196-528e-4800-84d4-e50c5e3995a1"
-TOKEN = "iWPk6vvW2EiWQbWdjlIASITU5QxeOZWh"
+# --- CREDENTIAL LOADER ---
+# Loads environment variables (for production like Render) 
+# or falls back to local config.json
+if os.path.exists("config.json"):
+    with open("config.json", "r") as f:
+        config_data = json.load(f)
+else:
+    config_data = {}
+
+SID = os.getenv("SID", config_data.get("SID", ""))
+TOKEN = os.getenv("TOKEN", config_data.get("TOKEN", ""))
+NIID_USER = os.getenv("NIID_USER", config_data.get("NIID_USER", ""))
+NIID_PASS = os.getenv("NIID_PASS", config_data.get("NIID_PASS", ""))
+
+# Endpoints
 NAICOM_URL = "https://portal.naicom.gov.ng/api/v1/cp/policy/new"
 NIID_URL = "https://restapi.niid.org/NIIDRESTService/MarineInsurancePush"
-NIID_USER = "information"
-NIID_PASS = "Modupe1234"
-
-# NAICOM REST Query Endpoint
 NAICOM_QUERY_URL = "https://portal.naicom.gov.ng/api/v1/cp/policy/query"
 
 # ---------------- MAPPING DICTIONARY ---------------- #
@@ -25,7 +34,13 @@ MAPS = {
     "CoverType": {"clause a": 1, "clause b": 2, "clause c": 3, "all risks": 1},
     "PackingType": {"crates": 1, "bags": 2, "containers": 3, "loose": 4},
     "Coinsurance": {"no": 0, "none": 0, "sole": 0, "yes": 1, "shared": 1, "0": 0, "1": 1},
-    "NatureOfCargo": {"general goods": 1, "general": 1, "goods": 1,"plant": 2, "machinery": 2, "equipment": 2,"fragile": 3, "glass": 3,"motor": 4, "vehicle": 4, "cars": 4,"raw": 5, "materials": 5}
+    "NatureOfCargo": {
+        "general goods": 1, "general": 1, "goods": 1,
+        "plant": 2, "machinery": 2, "equipment": 2,
+        "fragile": 3, "glass": 3,
+        "motor": 4, "vehicle": 4, "cars": 4,
+        "raw": 5, "materials": 5
+    }
 }
 
 # ---------------- HELPERS ---------------- #
@@ -69,7 +84,9 @@ def process_gateway():
 
         # 1. NAICOM SUBMISSION
         naicom_payload = {
-            "SID": SID, "Token": TOKEN, "Type": "Marine",
+            "SID": SID, 
+            "Token": TOKEN, 
+            "Type": "Marine",
             "DataGroup": [
                 {
                     "GroupName": "Basic Info", "GroupTag": 0,
@@ -106,11 +123,11 @@ def process_gateway():
                         {"Name": "VessleName", "Value": "TBA"},
                         {"Name": "VessleRegNo", "Value": "TBA"},
                         {"Name": "VessleType", "Value": "Any Approved"},
-                        {"Name": "VessleInsuredValue","Value": "50000000"},
-                        {"Name": "VessleBuildYear","Value": "2000"},
-                        {"Name": "VessleMakeModel","Value": "TBA"},
-                        {"Name": "VesslePurchaseYear","Value": "1999"},
-                        {"Name": "VesslePurchaseValue","Value": "30000000"},
+                        {"Name": "VessleInsuredValue", "Value": "50000000"},
+                        {"Name": "VessleBuildYear", "Value": "2000"},
+                        {"Name": "VessleMakeModel", "Value": "TBA"},
+                        {"Name": "VesslePurchaseYear", "Value": "1999"},
+                        {"Name": "VesslePurchaseValue", "Value": "30000000"},
                     ],
                 },
             ],
@@ -175,14 +192,14 @@ def process_gateway():
                 })
 
             except Exception as row_err:
-                niid_results.append({"row": index+1, "status": f"Error: {str(row_err)}"})
+                niid_results.append({"row": index + 1, "status": f"Error: {str(row_err)}"})
 
         return jsonify({"status": "Completed", "naicom_id": naicom_uid, "niid_results": niid_results})
 
     except Exception as e:
         return jsonify({"error": str(e)})
 
-# ---------------- FIXED QUERY TRANSACTION ROUTE ---------------- #
+# ---------------- QUERY POLICY ROUTE ---------------- #
 @app.route("/query_policy", methods=["POST"])
 def query_policy():
     try:
@@ -197,39 +214,28 @@ def query_policy():
             "PolicyUniqueID": str(policy_uid).strip()
         }
         
-        # Explicitly declare application/json headers for custom GET streams
         headers = {
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         }
         
         s = requests.Session()
-        
-        # Strategy A: Send standard raw body containing the JSON structure along with headers
         req = requests.Request('GET', NAICOM_QUERY_URL, json=query_payload, headers=headers)
         prepared_request = s.prepare_request(req)
         response = s.send(prepared_request, timeout=30, verify=False)
         
-        # Safely convert data to verify if it parsed correctly
-        raw_text = response.text
         try:
             res_data = response.json()
-            
-            # If NAICOM returns a valid string block that contains an internal parse error message,
-            # we execute Strategy B: Re-sending as a stringified data parameter structure.
             if isinstance(res_data, str) and "JSON ERROR" in res_data:
                 raise ValueError("Encountered internal JSON parse exception string.")
-                
             return jsonify(res_data)
             
         except:
-            # Strategy B Fallback: Convert the raw dictionary into an explicit string structure
             fallback_req = requests.Request('GET', NAICOM_QUERY_URL, data=json.dumps(query_payload), headers=headers)
             prep_fallback = s.prepare_request(fallback_req)
             fallback_response = s.send(prep_fallback, timeout=30, verify=False)
             
             try:
-                # If it responds back with a stringified JSON body, parse it smoothly out to your logs
                 if isinstance(fallback_response.json(), str):
                     return jsonify(json.loads(fallback_response.json()))
                 return jsonify(fallback_response.json())
@@ -240,4 +246,5 @@ def query_policy():
         return jsonify({"status": "Error", "message": str(e)}), 500
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
